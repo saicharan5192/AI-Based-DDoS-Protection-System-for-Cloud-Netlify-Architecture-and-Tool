@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DDoS Protection Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── RESET & VARIABLES ── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg:        #0f1117;
+  --surface:   #1a1d27;
+  --surface2:  #222535;
+  --border:    #2e3347;
+  --green:     #22c55e;
+  --green-bg:  rgba(34,197,94,0.1);
+  --red:       #ef4444;
+  --red-bg:    rgba(239,68,68,0.1);
+  --yellow:    #f59e0b;
+  --yellow-bg: rgba(245,158,11,0.1);
+  --blue:      #3b82f6;
+  --blue-bg:   rgba(59,130,246,0.1);
+  --purple:    #a855f7;
+  --cyan:      #06b6d4;
+  --text:      #e2e8f0;
+  --text-muted:#94a3b8;
+  --mono:      'JetBrains Mono', monospace;
+  --sans:      'Inter', sans-serif;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ── LAYOUT ── */
+.app {
+  display: grid;
+  grid-template-rows: 60px 1fr;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ── TOP NAVBAR ── */
+.navbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 16px;
+}
+
+.navbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.brand-icon {
+  width: 32px; height: 32px;
+  background: var(--blue);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+
+.navbar-live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-left: 8px;
+}
+
+.live-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.live-dot.red-dot {
+  background: var(--red);
+  box-shadow: 0 0 8px var(--red);
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.navbar-target {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  background: var(--surface2);
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+.navbar-target span { color: var(--cyan); }
+
+.navbar-clock {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.attack-banner {
+  background: var(--red);
+  color: white;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+  animation: bannerPulse 0.8s ease-in-out infinite;
+  display: none;
+}
+
+.attack-banner.show { display: block; }
+
+@keyframes bannerPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+/* ── MAIN BODY ── */
+.body {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  grid-template-rows: 1fr;
+  overflow: hidden;
+}
+
+/* ── LEFT SIDE ── */
+.left-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid var(--border);
+}
+
+/* ── STATS ROW ── */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+.stat-card {
+  background: var(--surface);
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.stat-number {
+  font-family: var(--mono);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+}
+
+.stat-number.green  { color: var(--green); }
+.stat-number.red    { color: var(--red); }
+.stat-number.yellow { color: var(--yellow); }
+.stat-number.blue   { color: var(--blue); }
+.stat-number.cyan   { color: var(--cyan); }
+
+.stat-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ── TOOLBAR ── */
+.toolbar {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.toolbar-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.filter-input {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.filter-input:focus { border-color: var(--blue); }
+.filter-input::placeholder { color: var(--text-muted); }
+
+.btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.btn:hover { border-color: var(--blue); color: var(--text); }
+.btn.btn-green { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+.btn.btn-red { border-color: var(--red); color: var(--red); background: var(--red-bg); }
+.btn.btn-yellow { border-color: var(--yellow); color: var(--yellow); background: var(--yellow-bg); }
+
+/* Auto block toggle */
+.autoblock-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 12px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+.autoblock-toggle.on {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--green-bg);
+}
+
+.autoblock-toggle.off {
+  border-color: var(--red);
+  color: var(--red);
+  background: var(--red-bg);
+}
+
+.toggle-switch {
+  width: 28px; height: 16px;
+  border-radius: 8px;
+  background: var(--border);
+  position: relative;
+  transition: background 0.2s;
+}
+
+.toggle-switch::after {
+  content: '';
+  position: absolute;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: white;
+  top: 2px; left: 2px;
+  transition: transform 0.2s;
+}
+
+.autoblock-toggle.on .toggle-switch { background: var(--green); }
+.autoblock-toggle.on .toggle-switch::after { transform: translateX(12px); }
+
+/* ── LOG TABLE ── */
+.log-area {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.table-header {
+  display: grid;
+  grid-template-columns: 50px 80px 140px 1fr 100px 110px;
+  background: var(--surface2);
+  border-bottom: 2px solid var(--border);
+  flex-shrink: 0;
+}
+
+.th {
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  border-right: 1px solid var(--border);
+}
+
+.table-body {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.log-row {
+  display: grid;
+  grid-template-columns: 50px 80px 140px 1fr 100px 110px;
+  border-bottom: 1px solid rgba(46,51,71,0.5);
+  cursor: pointer;
+  transition: background 0.1s;
+  animation: rowIn 0.2s ease;
+}
+
+@keyframes rowIn {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.log-row:hover { background: rgba(255,255,255,0.03); }
+.log-row.selected { background: rgba(59,130,246,0.08); outline: 1px solid rgba(59,130,246,0.3); }
+
+.log-row.row-safe    { background: rgba(34,197,94,0.02); }
+.log-row.row-attack  { background: rgba(239,68,68,0.06); }
+.log-row.row-flagged { background: rgba(245,158,11,0.05); }
+.log-row.row-blocked { background: rgba(239,68,68,0.10); }
+.log-row.row-overload{ background: rgba(245,158,11,0.08); }
+
+.td {
+  padding: 7px 12px;
+  font-size: 12px;
+  color: var(--text);
+  border-right: 1px solid rgba(46,51,71,0.4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  font-family: var(--mono);
+}
+
+.td.td-num { color: var(--text-muted); font-size: 11px; }
+.td.td-time { color: var(--cyan); font-size: 11px; }
+.td.td-ip { font-weight: 500; }
+
+.log-row.row-attack  .td.td-ip,
+.log-row.row-blocked .td.td-ip { color: var(--red); font-weight: 700; }
+.log-row.row-flagged .td.td-ip { color: var(--yellow); }
+.log-row.row-safe    .td.td-ip { color: var(--green); }
+
+.td.td-info { font-family: var(--sans); font-size: 11px; color: var(--text-muted); }
+.log-row.row-attack  .td.td-info,
+.log-row.row-blocked .td.td-info { color: #fca5a5; }
+
+/* Status badge */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  font-family: var(--sans);
+}
+
+.badge-safe     { background: var(--green-bg);  color: var(--green);  border: 1px solid rgba(34,197,94,0.3);  }
+.badge-flagged  { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(245,158,11,0.3); }
+.badge-attack   { background: var(--red-bg);    color: var(--red);    border: 1px solid rgba(239,68,68,0.3);  }
+.badge-blocked  { background: var(--red-bg);    color: var(--red);    border: 1px solid var(--red); font-weight: 800; }
+.badge-overload { background: var(--yellow-bg); color: var(--yellow); border: 1px solid var(--yellow); }
+
+/* Confidence bar */
+.conf-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.conf-track {
+  flex: 1;
+  height: 5px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.conf-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s;
+}
+
+.conf-text {
+  font-size: 10px;
+  color: var(--text-muted);
+  min-width: 32px;
+  text-align: right;
+}
+
+/* ── RIGHT PANEL ── */
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.panel-section {
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.panel-section.expand { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+
+.section-title {
+  padding: 10px 16px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-title .icon {
+  font-size: 13px;
+}
+
+/* AI Analysis section */
+.ai-section {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ai-verdict-box {
+  padding: 12px 14px;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 14px;
+  border: 1px solid;
+}
+
+.ai-verdict-box.idle    { background: var(--surface2); color: var(--text-muted); border-color: var(--border); }
+.ai-verdict-box.safe    { background: var(--green-bg);  color: var(--green);  border-color: rgba(34,197,94,0.3); }
+.ai-verdict-box.flagged { background: var(--yellow-bg); color: var(--yellow); border-color: rgba(245,158,11,0.3); }
+.ai-verdict-box.blocked { background: var(--red-bg);    color: var(--red);    border-color: rgba(239,68,68,0.5); }
+.ai-verdict-box.blocked { animation: boxPulse 0.8s ease-in-out; }
+
+@keyframes boxPulse {
+  0%, 100% { box-shadow: none; }
+  50% { box-shadow: 0 0 20px rgba(239,68,68,0.3); }
+}
+
+.ai-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ai-meter-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+}
+
+.ai-meter-label { color: var(--text-muted); font-weight: 500; }
+.ai-meter-value { color: var(--text); font-family: var(--mono); font-weight: 600; }
+
+.ai-meter-track {
+  height: 8px;
+  background: var(--surface2);
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.ai-meter-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.4s ease, background 0.3s;
+}
+
+.ai-reason {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.6;
+  background: var(--surface2);
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+.ai-reason b { color: var(--cyan); }
+
+/* Packet detail */
+.detail-section {
+  padding: 12px 16px;
+  font-size: 12px;
+  line-height: 1.8;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.detail-section::-webkit-scrollbar { width: 3px; }
+
+.detail-key { color: var(--text-muted); }
+.detail-val { color: var(--cyan); font-family: var(--mono); }
+.detail-val.dv-red    { color: var(--red); font-weight: 600; }
+.detail-val.dv-green  { color: var(--green); font-weight: 600; }
+.detail-val.dv-yellow { color: var(--yellow); }
+
+.detail-group {
+  margin-bottom: 10px;
+}
+
+.detail-group-title {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--blue);
+  margin-bottom: 4px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Blocked IPs */
+.blocked-scroll {
+  overflow-y: auto;
+  flex: 1;
+  max-height: 200px;
+}
+
+.blocked-ip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 16px;
+  border-bottom: 1px solid rgba(46,51,71,0.5);
+  font-size: 12px;
+}
+
+.blocked-ip-row:hover { background: rgba(239,68,68,0.05); }
+.blocked-ip-addr { color: var(--red); font-family: var(--mono); font-weight: 600; }
+
+.unblock-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 10px;
+  padding: 2px 8px;
+  cursor: pointer;
+  font-family: var(--sans);
+  transition: all 0.15s;
+}
+
+.unblock-btn:hover { border-color: var(--green); color: var(--green); }
+
+.empty-msg {
+  padding: 12px 16px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* ── NOTIFICATION TOAST ── */
+.toast {
+  position: fixed;
+  top: 70px;
+  right: 16px;
+  width: 300px;
+  background: var(--surface);
+  border: 1px solid var(--red);
+  border-radius: 10px;
+  padding: 14px 16px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.5), 0 0 20px rgba(239,68,68,0.2);
+  z-index: 9999;
+  transform: translateX(340px);
+  transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+.toast.show { transform: translateX(0); }
+
+.toast-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--red);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.toast-body { font-size: 12px; color: var(--text); line-height: 1.6; }
+.toast-ip   { color: var(--red); font-family: var(--mono); font-weight: 700; }
+
+.toast-close {
+  float: right;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* ── STATUSBAR ── */
+.statusbar {
+  height: 24px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 20px;
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.sb-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sb-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+}
+
+/* ── MINI CHART ── */
+.chart-wrap {
+  padding: 10px 16px;
+}
+
+canvas#miniChart {
+  width: 100%;
+  height: 60px;
+  display: block;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 14px;
+  margin-top: 5px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── NAVBAR ── -->
+  <div class="navbar">
+    <div class="navbar-brand">
+      <div class="brand-icon">🛡</div>
+      DDoS Protection Dashboard
+    </div>
+    <div class="navbar-live">
+      <div class="live-dot" id="liveDot"></div>
+      <span id="liveStatus">MONITORING</span>
+    </div>
+    <div class="navbar-target">
+      Target: <span id="targetHost">streamvibef0f1.netlify.app</span>
+    </div>
+    <div class="attack-banner" id="attackBanner">⚠ ATTACK IN PROGRESS</div>
+    <div class="navbar-clock" id="clock">--:--:--</div>
+  </div>
+
+  <!-- ── BODY ── -->
+  <div class="body">
+
+    <!-- ── LEFT PANEL ── -->
+    <div class="left-panel">
+
+      <!-- Stats Row -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Total Requests</div>
+          <div class="stat-number blue" id="sTotal">0</div>
+          <div class="stat-sub" id="sPps">0 req/s</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Attacks Detected</div>
+          <div class="stat-number red" id="sAttacks">0</div>
+          <div class="stat-sub" id="sAttackRate">0% of traffic</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">IPs Blocked</div>
+          <div class="stat-number yellow" id="sBlocked">0</div>
+          <div class="stat-sub">auto-blocked by AI</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Safe Traffic</div>
+          <div class="stat-number green" id="sBenign">0</div>
+          <div class="stat-sub" id="sBenignRate">100% of traffic</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Req / Minute</div>
+          <div class="stat-number cyan" id="sReqMin">0</div>
+          <div class="stat-sub" id="sModel">ML: Random Forest</div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <span class="toolbar-label">Filter:</span>
+        <input class="filter-input" id="filterInput" placeholder="Type IP, status (attack/safe/blocked), or keyword..." oninput="applyFilter()">
+        <button class="btn" onclick="clearLogs()">🗑 Clear</button>
+        <button class="btn" onclick="exportLogs()">⬇ Export</button>
+        <button class="btn" id="autoScrollBtn" onclick="toggleAutoScroll()">↓ Auto</button>
+        <button class="btn btn-red" onclick="blockAllAttackers()">🚫 Block All</button>
+        <div class="autoblock-toggle on" id="autoBlockToggle" onclick="toggleAutoBlock()">
+          <div class="toggle-switch"></div>
+          <span id="autoBlockLabel">AUTO BLOCK: ON</span>
+        </div>
+        <button class="btn" onclick="resetAll()" title="Reset all data">↺ Reset</button>
+      </div>
+
+      <!-- Log Table -->
+      <div class="log-area">
+        <div class="table-header">
+          <div class="th">#</div>
+          <div class="th">Time</div>
+          <div class="th">Source IP</div>
+          <div class="th">Info / Reason</div>
+          <div class="th">Confidence</div>
+          <div class="th">Status</div>
+        </div>
+        <div class="table-body" id="tableBody">
+          <div style="padding: 20px; color: var(--text-muted); font-size: 13px; text-align: center; margin-top: 40px;">
+            ⏳ Waiting for traffic... Open the StreamVibe website to see requests appear here.
+          </div>
+        </div>
+      </div>
+
+      <!-- Statusbar -->
+      <div class="statusbar">
+        <div class="sb-item">
+          <div class="sb-dot" style="background: var(--green)"></div>
+          <span id="sbApi">Connecting to backend...</span>
+        </div>
+        <div class="sb-item">
+          <div class="sb-dot" style="background: var(--blue)"></div>
+          <span id="sbFilter">No filter</span>
+        </div>
+        <div class="sb-item" style="margin-left: auto">
+          <span id="sbCount">Rows: 0</span>
+        </div>
+        <div class="sb-item">
+          <span id="sbElapsed">Elapsed: 00:00</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── RIGHT PANEL ── -->
+    <div class="right-panel">
+
+      <!-- AI Analysis -->
+      <div class="panel-section">
+        <div class="section-title"><span class="icon">🤖</span> AI Detection Engine</div>
+        <div class="ai-section">
+          <div class="ai-verdict-box idle" id="aiVerdict">AWAITING TRAFFIC</div>
+
+          <div class="ai-meter">
+            <div class="ai-meter-header">
+              <span class="ai-meter-label">Attack Probability</span>
+              <span class="ai-meter-value" id="aiAttackPct">0%</span>
+            </div>
+            <div class="ai-meter-track">
+              <div class="ai-meter-fill" id="aiAttackFill" style="width:0%; background: var(--red)"></div>
+            </div>
+          </div>
+
+          <div class="ai-meter">
+            <div class="ai-meter-header">
+              <span class="ai-meter-label">Safe (Benign) Score</span>
+              <span class="ai-meter-value" id="aiBenignPct">100%</span>
+            </div>
+            <div class="ai-meter-track">
+              <div class="ai-meter-fill" id="aiBenignFill" style="width:100%; background: var(--green)"></div>
+            </div>
+          </div>
+
+          <div class="ai-reason" id="aiReason">
+            Model: <b>Random Forest</b> (trained on CICIDS dataset)<br>
+            Detection: Threshold 20 req/min → flag | 30 req/min → block
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini Chart -->
+      <div class="panel-section">
+        <div class="section-title"><span class="icon">📈</span> Live Traffic Chart</div>
+        <div class="chart-wrap">
+          <canvas id="miniChart"></canvas>
+          <div class="chart-legend">
+            <span>🟢 Safe traffic</span>
+            <span>🔴 Attack traffic</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Request Detail -->
+      <div class="panel-section" style="flex: 1; overflow: hidden; display: flex; flex-direction: column;">
+        <div class="section-title"><span class="icon">🔍</span> Request Detail</div>
+        <div class="detail-section" id="detailSection">
+          <div style="color: var(--text-muted); font-size: 12px; font-style: italic;">
+            Click any row to see full request details...
+          </div>
+        </div>
+      </div>
+
+      <!-- Blocked IPs -->
+      <div class="panel-section" style="flex-shrink: 0;">
+        <div class="section-title">
+          <span class="icon">🚫</span> Blocked IPs (<span id="blockedCount">0</span>)
+        </div>
+        <div class="blocked-scroll" id="blockedList">
+          <div class="empty-msg">No IPs blocked yet</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ── TOAST NOTIFICATION ── -->
+<div class="toast" id="toast">
+  <button class="toast-close" onclick="hideToast()">✕</button>
+  <div class="toast-title">⚠ DDoS ATTACK DETECTED</div>
+  <div class="toast-body">
+    Attacker IP: <span class="toast-ip" id="toastIp">—</span><br>
+    Confidence: <span id="toastConf">—</span><br>
+    Action: <b style="color: var(--red)" id="toastAction">AUTO-BLOCKED</b>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  CONFIG — change API_BASE if your Render URL changes
+// ═══════════════════════════════════════════════
+const API_BASE     = 'https://render-21yz.onrender.com';
+const POLL_MS      = 2000;   // poll every 2 seconds
+const MAX_ROWS     = 300;    // max rows before trimming
+const BLOCK_THRESH = 30;
+
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+let rowNum        = 0;
+let allRows       = [];
+let filterText    = '';
+let autoScroll    = true;
+let autoBlock     = true;
+let startTime     = Date.now();
+let pollTimer     = null;
+let lastTotal     = 0;
+let lastStats     = null;
+let seenKeys      = new Set();
+let blockedSet    = new Set();
+let toastTimer    = null;
+let sparkData     = { safe: new Array(40).fill(0), attack: new Array(40).fill(0) };
+let prevBenign    = 0;
+let prevAttack    = 0;
+
+// ═══════════════════════════════════════════════
+//  CLOCK
+// ═══════════════════════════════════════════════
+function tick() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('en-GB', { hour12: false });
+  const sec = Math.floor((Date.now() - startTime) / 1000);
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  document.getElementById('sbElapsed').textContent = `Elapsed: ${m}:${s}`;
+}
+setInterval(tick, 1000);
+tick();
+
+// ═══════════════════════════════════════════════
+//  MINI CHART
+// ═══════════════════════════════════════════════
+const chartCanvas = document.getElementById('miniChart');
+const chartCtx    = chartCanvas.getContext('2d');
+
+function drawChart() {
+  const W = chartCanvas.offsetWidth;
+  const H = 60;
+  chartCanvas.width  = W;
+  chartCanvas.height = H;
+
+  const maxV = Math.max(5, ...sparkData.safe, ...sparkData.attack);
+  chartCtx.clearRect(0, 0, W, H);
+
+  // Grid
+  chartCtx.strokeStyle = 'rgba(46,51,71,0.6)';
+  chartCtx.lineWidth   = 1;
+  [0.25, 0.5, 0.75, 1].forEach(y => {
+    chartCtx.beginPath();
+    chartCtx.moveTo(0, H * y);
+    chartCtx.lineTo(W, H * y);
+    chartCtx.stroke();
+  });
+
+  function line(data, color, fillColor) {
+    const pts = data.map((v, i) => [
+      (i / (data.length - 1)) * W,
+      H - (v / maxV) * H * 0.88
+    ]);
+    // Fill under line
+    chartCtx.beginPath();
+    chartCtx.moveTo(pts[0][0], H);
+    pts.forEach(p => chartCtx.lineTo(p[0], p[1]));
+    chartCtx.lineTo(pts[pts.length - 1][0], H);
+    chartCtx.closePath();
+    const grad = chartCtx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, fillColor);
+    grad.addColorStop(1, 'transparent');
+    chartCtx.fillStyle = grad;
+    chartCtx.fill();
+    // Line
+    chartCtx.beginPath();
+    pts.forEach((p, i) => i === 0 ? chartCtx.moveTo(p[0], p[1]) : chartCtx.lineTo(p[0], p[1]));
+    chartCtx.strokeStyle = color;
+    chartCtx.lineWidth   = 1.5;
+    chartCtx.stroke();
+  }
+
+  line(sparkData.safe,   'rgba(34,197,94,0.9)',  'rgba(34,197,94,0.12)');
+  line(sparkData.attack, 'rgba(239,68,68,0.9)',  'rgba(239,68,68,0.15)');
+}
+
+setInterval(() => {
+  if (!lastStats) return;
+  const nb = Math.max(0, (lastStats.benign_requests || 0) - prevBenign);
+  const na = Math.max(0, (lastStats.attacks_detected || 0) - prevAttack);
+  prevBenign = lastStats.benign_requests || 0;
+  prevAttack = lastStats.attacks_detected || 0;
+  sparkData.safe.shift();   sparkData.safe.push(nb);
+  sparkData.attack.shift(); sparkData.attack.push(na);
+  drawChart();
+}, 1000);
+
+drawChart();
+window.addEventListener('resize', drawChart);
+
+// ═══════════════════════════════════════════════
+//  FETCH STATS
+// ═══════════════════════════════════════════════
+async function fetchStats() {
+  try {
+    const res  = await fetch(`${API_BASE}/api/stats`);
+    if (!res.ok) throw new Error('API offline');
+    const data = await res.json();
+    lastStats  = data;
+
+    const total   = data.total_requests    || 0;
+    const attacks = data.attacks_detected  || 0;
+    const blocked = data.blocked_ips_count || 0;
+    const benign  = data.benign_requests   || 0;
+    const pps     = Math.round((total - lastTotal) / (POLL_MS / 1000));
+    lastTotal     = total;
+
+    // Update stat cards
+    document.getElementById('sTotal').textContent    = total.toLocaleString();
+    document.getElementById('sAttacks').textContent  = attacks.toLocaleString();
+    document.getElementById('sBlocked').textContent  = blocked.toLocaleString();
+    document.getElementById('sBenign').textContent   = benign.toLocaleString();
+    document.getElementById('sPps').textContent      = `${pps} req/s`;
+    document.getElementById('sReqMin').textContent   = (pps * 60).toLocaleString();
+    document.getElementById('sReqMin').style.color   = pps * 60 > BLOCK_THRESH ? 'var(--red)' : 'var(--cyan)';
+
+    const atkPct = total > 0 ? ((attacks / total) * 100).toFixed(1) : '0';
+    document.getElementById('sAttackRate').textContent  = `${atkPct}% of traffic`;
+    document.getElementById('sBenignRate').textContent  = `${(100 - parseFloat(atkPct)).toFixed(1)}% of traffic`;
+
+    if (data.ml_active !== undefined) {
+      document.getElementById('sModel').textContent =
+        data.ml_active ? 'ML: Random Forest ✓' : 'ML: Threshold fallback';
+    }
+
+    // Render new incidents
+    if (data.recent_incidents) {
+      data.recent_incidents.forEach(processIncident);
+    }
+
+    // Blocked IPs
+    fetchBlocked();
+
+    // Attack banner
+    const underAttack = attacks > 0 && pps > 3;
+    document.getElementById('attackBanner').classList.toggle('show', underAttack);
+    document.getElementById('liveDot').classList.toggle('red-dot', underAttack);
+    document.getElementById('liveStatus').textContent = underAttack ? 'UNDER ATTACK' : 'MONITORING';
+
+    document.getElementById('sbApi').textContent =
+      `Backend: render-21yz.onrender.com — Live`;
+
+    // Sync autoBlock state
+    if (typeof data.auto_block === 'boolean') {
+      setAutoBlockUI(data.auto_block);
+      autoBlock = data.auto_block;
+    }
+
+  } catch (e) {
+    document.getElementById('sbApi').textContent = '⚠ Backend offline — run app.py';
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  PROCESS INCIDENT → ADD ROW
+// ═══════════════════════════════════════════════
+function processIncident(inc) {
+  const key = `${inc.timestamp}-${inc.ip}-${inc.action}`;
+  if (seenKeys.has(key)) return;
+  seenKeys.add(key);
+
+  const action = inc.action || 'ALLOWED';
+  const label  = inc.label  || 'BENIGN';
+  const conf   = parseFloat(inc.confidence) || 0;
+
+  let rowClass = 'row-safe';
+  if (action === 'BLOCKED')        rowClass = 'row-blocked';
+  else if (action === 'OVERLOAD')  rowClass = 'row-overload';
+  else if (label === 'DDoS')       rowClass = 'row-attack';
+  else if (action === 'FLAGGED')   rowClass = 'row-flagged';
+
+  rowNum++;
+  const pkt = {
+    num: rowNum, rowClass,
+    time: inc.timestamp ? inc.timestamp.split(' ')[1] : timeNow(),
+    ip: inc.ip, action, label, conf,
+    reason: inc.reason || '',
+    raw: inc
+  };
+
+  allRows.push(pkt);
+  if (allRows.length > MAX_ROWS) allRows.shift();
+
+  // Toast alert for new blocks
+  if ((action === 'BLOCKED' || action === 'OVERLOAD') && !blockedSet.has(inc.ip)) {
+    blockedSet.add(inc.ip);
+    if (action === 'BLOCKED') showToast(inc.ip, conf, 'AUTO-BLOCKED by AI');
+  }
+
+  renderRow(pkt);
+  updateAI(conf, rowClass, inc.reason || '—');
+}
+
+function renderRow(pkt) {
+  if (filterText && !rowMatches(pkt, filterText)) return;
+
+  const tbody = document.getElementById('tableBody');
+
+  // Clear empty message
+  const empty = tbody.querySelector('[data-empty]');
+  if (empty) empty.remove();
+
+  // Trim
+  while (tbody.children.length >= MAX_ROWS) tbody.removeChild(tbody.firstChild);
+
+  const confColor = pkt.rowClass === 'row-safe' ? 'var(--green)'
+    : pkt.rowClass === 'row-blocked' ? 'var(--red)' : 'var(--yellow)';
+
+  const badgeClass = pkt.action === 'BLOCKED' ? 'badge-blocked'
+    : pkt.action === 'OVERLOAD'  ? 'badge-overload'
+    : pkt.action === 'FLAGGED'   ? 'badge-flagged'
+    : pkt.label  === 'DDoS'      ? 'badge-attack'
+    : 'badge-safe';
+
+  const badgeText = pkt.action === 'OVERLOAD' ? 'OVERLOAD' : pkt.action;
+
+  const row = document.createElement('div');
+  row.className = `log-row ${pkt.rowClass}`;
+  row.innerHTML = `
+    <div class="td td-num">${pkt.num}</div>
+    <div class="td td-time">${pkt.time}</div>
+    <div class="td td-ip">${pkt.ip}</div>
+    <div class="td td-info">${pkt.reason}</div>
+    <div class="td">
+      <div class="conf-wrap">
+        <div class="conf-track">
+          <div class="conf-fill" style="width:${pkt.conf}%;background:${confColor}"></div>
+        </div>
+        <span class="conf-text">${pkt.conf.toFixed(0)}%</span>
+      </div>
+    </div>
+    <div class="td">
+      <span class="badge ${badgeClass}">${badgeText}</span>
+    </div>
+  `;
+  row.addEventListener('click', () => selectRow(pkt, row));
+  tbody.appendChild(row);
+
+  document.getElementById('sbCount').textContent = `Rows: ${rowNum}`;
+  if (autoScroll) tbody.scrollTop = tbody.scrollHeight;
+}
+
+// ═══════════════════════════════════════════════
+//  SELECT ROW
+// ═══════════════════════════════════════════════
+function selectRow(pkt, el) {
+  document.querySelectorAll('.log-row.selected').forEach(r => r.classList.remove('selected'));
+  el.classList.add('selected');
+
+  const vc = pkt.rowClass === 'row-safe' ? 'dv-green'
+    : pkt.rowClass === 'row-blocked' ? 'dv-red' : 'dv-yellow';
+
+  document.getElementById('detailSection').innerHTML = `
+    <div class="detail-group">
+      <div class="detail-group-title">Request Info</div>
+      <div><span class="detail-key">Row # : </span><span class="detail-val">${pkt.num}</span></div>
+      <div><span class="detail-key">Time  : </span><span class="detail-val">${pkt.time}</span></div>
+      <div><span class="detail-key">Source IP : </span><span class="detail-val ${vc}">${pkt.ip}</span></div>
+      <div><span class="detail-key">Protocol  : </span><span class="detail-val">HTTP/POST</span></div>
+      <div><span class="detail-key">Dest      : </span><span class="detail-val">streamvibef0f1.netlify.app</span></div>
+    </div>
+    <div class="detail-group">
+      <div class="detail-group-title">AI Detection</div>
+      <div><span class="detail-key">ML Model  : </span><span class="detail-val">Random Forest (CICIDS)</span></div>
+      <div><span class="detail-key">Label     : </span><span class="detail-val ${vc}">${pkt.label}</span></div>
+      <div><span class="detail-key">Confidence: </span><span class="detail-val ${vc}">${pkt.conf.toFixed(2)}%</span></div>
+      <div><span class="detail-key">Reason    : </span><span class="detail-val">${pkt.reason}</span></div>
+    </div>
+    <div class="detail-group">
+      <div class="detail-group-title">Action Taken</div>
+      <div><span class="detail-key">Decision  : </span><span class="detail-val ${vc}">${pkt.action}</span></div>
+      ${pkt.action === 'BLOCKED' ? `<div><span class="detail-key">Block type: </span><span class="detail-val dv-red">IP BLACKLISTED — all further requests dropped</span></div>` : ''}
+      ${pkt.action === 'OVERLOAD' ? `<div><span class="detail-key">Note      : </span><span class="detail-val dv-yellow">Protection OFF — traffic passed through (website overloaded)</span></div>` : ''}
+    </div>
+  `;
+
+  updateAI(pkt.conf, pkt.rowClass, pkt.reason);
+}
+
+// ═══════════════════════════════════════════════
+//  UPDATE AI PANEL
+// ═══════════════════════════════════════════════
+function updateAI(conf, rowClass, reason) {
+  const attackProb  = rowClass === 'row-safe' ? Math.min(conf, 20) : conf;
+  const benignProb  = 100 - attackProb;
+
+  document.getElementById('aiAttackPct').textContent  = attackProb.toFixed(1) + '%';
+  document.getElementById('aiBenignPct').textContent  = benignProb.toFixed(1) + '%';
+  document.getElementById('aiAttackFill').style.width = attackProb + '%';
+  document.getElementById('aiBenignFill').style.width = benignProb + '%';
+
+  const atkColor = attackProb > 80 ? 'var(--red)' : attackProb > 50 ? 'var(--yellow)' : 'var(--green)';
+  document.getElementById('aiAttackFill').style.background = atkColor;
+
+  const verdict = document.getElementById('aiVerdict');
+  if (rowClass === 'row-blocked') {
+    verdict.className = 'ai-verdict-box blocked';
+    verdict.textContent = '🚫 BLOCKED — DDoS Attack';
+  } else if (rowClass === 'row-flagged' || rowClass === 'row-attack') {
+    verdict.className = 'ai-verdict-box flagged';
+    verdict.textContent = '⚠ FLAGGED — Suspicious';
+  } else if (rowClass === 'row-safe') {
+    verdict.className = 'ai-verdict-box safe';
+    verdict.textContent = '✓ ALLOWED — Benign';
+  } else if (rowClass === 'row-overload') {
+    verdict.className = 'ai-verdict-box flagged';
+    verdict.textContent = '⚠ OVERLOAD — Protection OFF';
+  }
+
+  document.getElementById('aiReason').innerHTML =
+    `Model: <b>Random Forest</b> (trained on CICIDS dataset)<br>Reason: <b>${reason || '—'}</b>`;
+}
+
+// ═══════════════════════════════════════════════
+//  BLOCKED IPs
+// ═══════════════════════════════════════════════
+async function fetchBlocked() {
+  try {
+    const res = await fetch(`${API_BASE}/api/blocked`);
+    const d   = await res.json();
+    const ips = d.blocked_ips || [];
+    ips.forEach(ip => blockedSet.add(ip));
+    renderBlockedList();
+  } catch (e) {}
+}
+
+function renderBlockedList() {
+  const el = document.getElementById('blockedList');
+  document.getElementById('blockedCount').textContent = blockedSet.size;
+
+  if (blockedSet.size === 0) {
+    el.innerHTML = '<div class="empty-msg">No IPs blocked yet</div>';
+    return;
+  }
+
+  el.innerHTML = '';
+  [...blockedSet].slice(-10).reverse().forEach(ip => {
+    const row = document.createElement('div');
+    row.className = 'blocked-ip-row';
+    row.innerHTML = `
+      <span class="blocked-ip-addr">${ip}</span>
+      <button class="unblock-btn" onclick="unblockIP('${ip}')">Unblock</button>
+    `;
+    el.appendChild(row);
+  });
+}
+
+async function unblockIP(ip) {
+  try {
+    await fetch(`${API_BASE}/api/unblock`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ip })
+    });
+  } catch (e) {}
+  blockedSet.delete(ip);
+  renderBlockedList();
+}
+
+// ═══════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════
+function showToast(ip, conf, action) {
+  document.getElementById('toastIp').textContent     = ip;
+  document.getElementById('toastConf').textContent   = parseFloat(conf).toFixed(1) + '%';
+  document.getElementById('toastAction').textContent = action;
+  document.getElementById('toast').classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 6000);
+}
+
+function hideToast() {
+  document.getElementById('toast').classList.remove('show');
+}
+
+// ═══════════════════════════════════════════════
+//  TOOLBAR ACTIONS
+// ═══════════════════════════════════════════════
+function clearLogs() {
+  allRows    = [];
+  rowNum     = 0;
+  seenKeys.clear();
+  const tb = document.getElementById('tableBody');
+  tb.innerHTML = '<div data-empty style="padding:20px; color:var(--text-muted); text-align:center; margin-top:40px; font-size:13px;">Logs cleared. Waiting for new traffic...</div>';
+  document.getElementById('sbCount').textContent = 'Rows: 0';
+}
+
+function toggleAutoScroll() {
+  autoScroll = !autoScroll;
+  const btn = document.getElementById('autoScrollBtn');
+  btn.classList.toggle('btn-green', autoScroll);
+  btn.textContent = autoScroll ? '↓ Auto: ON' : '↓ Auto: OFF';
+}
+
+function applyFilter() {
+  filterText = document.getElementById('filterInput').value.trim().toLowerCase();
+  document.getElementById('sbFilter').textContent = filterText ? `Filter: "${filterText}"` : 'No filter';
+  rerender();
+}
+
+function rowMatches(pkt, f) {
+  const str = `${pkt.ip} ${pkt.action} ${pkt.label} ${pkt.reason}`.toLowerCase();
+  return str.includes(f);
+}
+
+function rerender() {
+  const tb = document.getElementById('tableBody');
+  tb.innerHTML = '';
+  allRows.forEach(pkt => {
+    if (!filterText || rowMatches(pkt, filterText)) renderRow(pkt);
+  });
+}
+
+function exportLogs() {
+  const blob = new Blob([JSON.stringify(allRows, null, 2)], { type: 'application/json' });
+  const a    = document.createElement('a');
+  a.href     = URL.createObjectURL(blob);
+  a.download = `ddos_logs_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.json`;
+  a.click();
+}
+
+async function blockAllAttackers() {
+  const attackIPs = [...new Set(allRows.filter(p => p.label === 'DDoS').map(p => p.ip))];
+  if (attackIPs.length === 0) { alert('No attackers detected yet.'); return; }
+
+  for (const ip of attackIPs) {
+    blockedSet.add(ip);
+    for (let i = 0; i < 35; i++) {
+      try {
+        await fetch(`${API_BASE}/log`, {
+          method: 'POST',
+          headers: { 'X-Forwarded-For': ip, 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+      } catch (e) {}
+    }
+  }
+  renderBlockedList();
+  await fetchBlocked();
+}
+
+async function resetAll() {
+  if (!confirm('Reset all data (logs, blocked IPs, stats)?')) return;
+  try {
+    await fetch(`${API_BASE}/api/reset`, { method: 'POST' });
+  } catch (e) {}
+  clearLogs();
+  blockedSet.clear();
+  renderBlockedList();
+  seenKeys.clear();
+  lastTotal  = 0;
+  prevBenign = 0;
+  prevAttack = 0;
+  sparkData  = { safe: new Array(40).fill(0), attack: new Array(40).fill(0) };
+  ['sTotal','sAttacks','sBlocked','sBenign','sReqMin'].forEach(id => {
+    document.getElementById(id).textContent = '0';
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  AUTO BLOCK TOGGLE
+// ═══════════════════════════════════════════════
+function setAutoBlockUI(on) {
+  const tog = document.getElementById('autoBlockToggle');
+  const lbl = document.getElementById('autoBlockLabel');
+  tog.className  = `autoblock-toggle ${on ? 'on' : 'off'}`;
+  lbl.textContent = `AUTO BLOCK: ${on ? 'ON' : 'OFF'}`;
+}
+
+async function toggleAutoBlock() {
+  autoBlock = !autoBlock;
+  setAutoBlockUI(autoBlock);
+  try {
+    await fetch(`${API_BASE}/api/toggle_block`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: autoBlock })
+    });
+  } catch (e) {}
+}
+
+// ═══════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════
+function timeNow() {
+  return new Date().toLocaleTimeString('en-GB', { hour12: false });
+}
+
+// ═══════════════════════════════════════════════
+//  START
+// ═══════════════════════════════════════════════
+fetchStats();
+pollTimer = setInterval(fetchStats, POLL_MS);
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key === 'f') { e.preventDefault(); document.getElementById('filterInput').focus(); }
+  if (e.key === 'Escape')         { document.getElementById('filterInput').value = ''; applyFilter(); }
+});
+</script>
+</body>
+</html>

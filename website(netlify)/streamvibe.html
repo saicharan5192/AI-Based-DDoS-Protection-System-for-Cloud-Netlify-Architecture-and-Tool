@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StreamVibe — Watch Anything. Anywhere.</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0A0A0A;
+  --surface: #141414;
+  --surface2: #1C1C1C;
+  --red: #E50914;
+  --red-dim: rgba(229,9,20,0.15);
+  --white: #FFFFFF;
+  --gray: #808080;
+  --gray-light: #B3B3B3;
+  --text: #E5E5E5;
+  --gold: #F5C518;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Barlow', sans-serif;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--red); border-radius: 2px; }
+
+/* ===================== NAV ===================== */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  padding: 0 4%;
+  height: 68px;
+  display: flex; align-items: center; justify-content: space-between;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, transparent 100%);
+  transition: background 0.4s;
+}
+
+.nav.scrolled {
+  background: var(--surface);
+  box-shadow: 0 2px 20px rgba(0,0,0,0.8);
+}
+
+.nav-logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.2rem;
+  letter-spacing: 0.08em;
+  color: var(--red);
+  text-shadow: 0 0 30px rgba(229,9,20,0.5);
+  cursor: pointer;
+  user-select: none;
+}
+
+.nav-links {
+  display: flex; gap: 1.8rem;
+  list-style: none;
+}
+
+.nav-links a {
+  font-size: 0.82rem;
+  color: var(--gray-light);
+  text-decoration: none;
+  letter-spacing: 0.05em;
+  transition: color 0.2s;
+  font-weight: 400;
+}
+
+.nav-links a:hover, .nav-links a.active { color: var(--white); }
+
+.nav-right {
+  display: flex; align-items: center; gap: 1.5rem;
+}
+
+.nav-search {
+  display: flex; align-items: center;
+  gap: 0.5rem;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.2);
+  padding: 0.4rem 0.8rem;
+  transition: all 0.3s;
+}
+
+.nav-search input {
+  background: none; border: none; outline: none;
+  color: var(--white);
+  font-family: 'Barlow', sans-serif;
+  font-size: 0.82rem;
+  width: 160px;
+}
+
+.nav-search input::placeholder { color: var(--gray); }
+
+.nav-notif {
+  background: none; border: none; cursor: pointer;
+  color: var(--gray-light); font-size: 1.1rem;
+  transition: color 0.2s;
+}
+.nav-notif:hover { color: var(--white); }
+
+.nav-avatar {
+  width: 34px; height: 34px;
+  background: var(--red);
+  border-radius: 3px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.nav-avatar:hover { opacity: 0.8; }
+
+/* ===================== HERO ===================== */
+.hero {
+  position: relative;
+  height: 95vh;
+  min-height: 600px;
+  display: flex; align-items: flex-end;
+  padding: 0 4% 8%;
+  overflow: hidden;
+}
+
+.hero-bg {
+  position: absolute; inset: 0;
+  background: linear-gradient(160deg, #1a0a0a 0%, #0d1a2e 50%, #0a150a 100%);
+  z-index: 0;
+}
+
+.hero-grid-overlay {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(229,9,20,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(229,9,20,0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+  z-index: 1;
+}
+
+.hero-vignette {
+  position: absolute; inset: 0;
+  background: linear-gradient(to right, rgba(0,0,0,0.85) 40%, transparent 100%),
+              linear-gradient(to top, rgba(0,0,0,0.9) 20%, transparent 60%);
+  z-index: 2;
+}
+
+.hero-poster-bg {
+  position: absolute;
+  right: 0; top: 0;
+  width: 65%;
+  height: 100%;
+  z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+
+.hero-poster-art {
+  width: 100%; height: 100%;
+  background: linear-gradient(135deg, #1a0510 0%, #2d1b00 30%, #001a2d 70%, #0d0a1a 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18rem;
+  opacity: 0.18;
+  filter: blur(2px);
+}
+
+.hero-content {
+  position: relative; z-index: 3;
+  max-width: 580px;
+  animation: heroIn 1s ease both;
+}
+
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  background: var(--red);
+  padding: 0.25rem 0.8rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-weight: 600;
+  margin-bottom: 1.2rem;
+}
+
+.hero-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(4rem, 8vw, 7.5rem);
+  line-height: 0.92;
+  letter-spacing: 0.04em;
+  color: var(--white);
+  margin-bottom: 1rem;
+  text-shadow: 0 4px 40px rgba(0,0,0,0.8);
+}
+
+.hero-meta {
+  display: flex; align-items: center; gap: 1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.hero-rating {
+  color: var(--gold);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.hero-year, .hero-duration, .hero-quality {
+  font-size: 0.78rem;
+  color: var(--gray-light);
+}
+
+.hero-quality {
+  border: 1px solid var(--gray);
+  padding: 0.1rem 0.4rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+}
+
+.hero-genre {
+  display: flex; gap: 0.5rem; flex-wrap: wrap;
+  margin-bottom: 1.2rem;
+}
+
+.genre-tag {
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: var(--gray-light);
+  border: 1px solid rgba(255,255,255,0.15);
+  padding: 0.2rem 0.6rem;
+  text-transform: uppercase;
+}
+
+.hero-desc {
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--gray-light);
+  margin-bottom: 2rem;
+  font-weight: 300;
+  max-width: 450px;
+}
+
+.hero-actions {
+  display: flex; gap: 1rem; align-items: center;
+}
+
+.btn-play {
+  display: flex; align-items: center; gap: 0.6rem;
+  background: var(--white);
+  color: var(--bg);
+  border: none;
+  padding: 0.75rem 2rem;
+  font-family: 'Barlow', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-play:hover {
+  background: rgba(255,255,255,0.75);
+  transform: scale(1.02);
+}
+
+.btn-play-icon { font-size: 1.1rem; }
+
+.btn-info {
+  display: flex; align-items: center; gap: 0.6rem;
+  background: rgba(109,109,110,0.7);
+  color: var(--white);
+  border: none;
+  padding: 0.75rem 1.5rem;
+  font-family: 'Barlow', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  backdrop-filter: blur(8px);
+}
+
+.btn-info:hover { background: rgba(109,109,110,0.5); }
+
+.btn-mute {
+  margin-left: auto;
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  border: 2px solid var(--gray-light);
+  background: none;
+  color: var(--gray-light);
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+
+.btn-mute:hover { border-color: var(--white); color: var(--white); }
+
+/* ===================== ROWS ===================== */
+.content-area {
+  padding: 0 4%;
+  margin-top: -6rem;
+  position: relative; z-index: 4;
+}
+
+.row { margin-bottom: 3.5rem; }
+
+.row-header {
+  display: flex; align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.row-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.5rem;
+  letter-spacing: 0.08em;
+  color: var(--white);
+}
+
+.row-explore {
+  font-size: 0.75rem;
+  color: var(--red);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  font-weight: 500;
+  transition: opacity 0.2s;
+  background: none; border: none;
+}
+
+.row-explore:hover { opacity: 0.7; }
+
+.cards-track-wrap {
+  position: relative;
+  overflow: hidden;
+}
+
+.cards-track {
+  display: flex;
+  gap: 8px;
+  transition: transform 0.4s cubic-bezier(0.25,0.46,0.45,0.94);
+  will-change: transform;
+}
+
+.scroll-btn {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 44px; height: 100%;
+  background: rgba(0,0,0,0.7);
+  border: none; cursor: pointer;
+  color: var(--white);
+  font-size: 1.4rem;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 10;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.cards-track-wrap:hover .scroll-btn { opacity: 1; }
+.scroll-btn.left { left: 0; }
+.scroll-btn.right { right: 0; }
+
+/* CARD */
+.card {
+  flex: 0 0 calc(20% - 7px);
+  min-width: 180px;
+  aspect-ratio: 2/3;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.3s, z-index 0s 0.3s;
+  border-radius: 2px;
+}
+
+.card:hover {
+  transform: scale(1.18) translateY(-8px);
+  z-index: 20;
+  transition: transform 0.3s, z-index 0s 0s;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+}
+
+.card-bg {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 4rem;
+  transition: transform 0.4s;
+}
+
+.card:hover .card-bg { transform: scale(1.05); }
+
+.card-gradient {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.9) 30%, transparent 70%);
+}
+
+.card-info {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  padding: 0.8rem;
+  transform: translateY(100%);
+  transition: transform 0.3s;
+}
+
+.card:hover .card-info { transform: translateY(0); }
+
+.card-title {
+  font-weight: 600;
+  font-size: 0.82rem;
+  color: var(--white);
+  margin-bottom: 0.3rem;
+  line-height: 1.2;
+}
+
+.card-sub {
+  font-size: 0.65rem;
+  color: var(--gray-light);
+  letter-spacing: 0.05em;
+}
+
+.card-actions {
+  display: flex; gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.card-btn {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255,255,255,0.5);
+  background: none;
+  color: var(--white);
+  font-size: 0.7rem;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.card-btn.play-sm {
+  background: var(--white); color: var(--bg);
+  border-color: var(--white);
+  font-size: 0.8rem;
+}
+
+.card-btn:hover:not(.play-sm) { border-color: var(--white); transform: scale(1.1); }
+
+.card-rating { color: var(--gold); font-size: 0.65rem; font-weight: 600; }
+
+/* BADGE */
+.card-badge {
+  position: absolute; top: 0.5rem; left: 0.5rem;
+  font-size: 0.55rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  font-weight: 700;
+  padding: 0.2rem 0.45rem;
+  z-index: 2;
+}
+.badge-new { background: var(--red); color: var(--white); }
+.badge-top { background: var(--gold); color: var(--bg); }
+.badge-hd { background: rgba(0,0,0,0.7); color: var(--white); border: 1px solid rgba(255,255,255,0.3); }
+
+/* CARD WIDE (16:9) */
+.card.wide {
+  flex: 0 0 calc(33.33% - 6px);
+  aspect-ratio: 16/9;
+}
+
+/* CONTINUE WATCHING */
+.card.cw {
+  flex: 0 0 calc(25% - 7px);
+  aspect-ratio: 16/9;
+}
+
+.progress-bar {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 3px;
+  background: rgba(255,255,255,0.3);
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--red);
+}
+
+/* ===================== TOP 10 ===================== */
+.top10-card {
+  flex: 0 0 calc(20% - 7px);
+  min-width: 200px;
+  aspect-ratio: 2/3;
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.3s;
+  display: flex; align-items: flex-end;
+}
+
+.top10-card:hover { transform: scale(1.06); z-index: 20; }
+
+.top10-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 9rem;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(255,255,255,0.25);
+  position: absolute;
+  bottom: -1.5rem; left: -0.5rem;
+  z-index: 0;
+  user-select: none;
+}
+
+.top10-img {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 4rem;
+  background: var(--surface2);
+  border-radius: 2px;
+  z-index: 1;
+}
+
+.top10-overlay {
+  position: absolute; inset: 0; z-index: 2;
+  background: linear-gradient(to top, rgba(0,0,0,0.7) 30%, transparent 70%);
+  border-radius: 2px;
+}
+
+/* ===================== FEATURED BANNER ===================== */
+.featured-banner {
+  position: relative;
+  margin: 0 -4% 3.5rem;
+  padding: 0 4%;
+  height: 280px;
+  display: flex; align-items: center;
+  overflow: hidden;
+}
+
+.featured-banner-bg {
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, #1a0a2e 0%, #0d0a1a 50%, #1a1000 100%);
+  z-index: 0;
+}
+
+.featured-banner-art {
+  position: absolute; right: 0; top: 0;
+  width: 50%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10rem;
+  opacity: 0.15;
+}
+
+.featured-banner-gradient {
+  position: absolute; inset: 0;
+  background: linear-gradient(to right, rgba(26,10,46,1) 40%, transparent 100%);
+  z-index: 1;
+}
+
+.featured-banner-content {
+  position: relative; z-index: 2;
+  max-width: 500px;
+}
+
+.featured-banner-label {
+  font-size: 0.65rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--red);
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.featured-banner-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 3rem;
+  letter-spacing: 0.06em;
+  color: var(--white);
+  margin-bottom: 0.5rem;
+  line-height: 1;
+}
+
+.featured-banner-desc {
+  font-size: 0.82rem;
+  color: var(--gray-light);
+  line-height: 1.6;
+  margin-bottom: 1.2rem;
+  font-weight: 300;
+}
+
+/* ===================== GENRES ===================== */
+.genres-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 3.5rem;
+}
+
+.genre-card {
+  aspect-ratio: 3/2;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column;
+  gap: 0.4rem;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.25s;
+  border-radius: 2px;
+}
+
+.genre-card:hover { transform: scale(1.04); }
+
+.genre-card-bg {
+  position: absolute; inset: 0;
+  transition: transform 0.3s;
+}
+
+.genre-card:hover .genre-card-bg { transform: scale(1.08); }
+
+.genre-card:nth-child(1) .genre-card-bg { background: linear-gradient(135deg, #1a0a0a, #3d0a0a); }
+.genre-card:nth-child(2) .genre-card-bg { background: linear-gradient(135deg, #0a1a0a, #0a3d0a); }
+.genre-card:nth-child(3) .genre-card-bg { background: linear-gradient(135deg, #0a0a1a, #0a0a3d); }
+.genre-card:nth-child(4) .genre-card-bg { background: linear-gradient(135deg, #1a1a0a, #3d3d0a); }
+.genre-card:nth-child(5) .genre-card-bg { background: linear-gradient(135deg, #1a0a1a, #3d0a3d); }
+.genre-card:nth-child(6) .genre-card-bg { background: linear-gradient(135deg, #0a1a1a, #0a3d3d); }
+
+.genre-icon {
+  font-size: 1.8rem;
+  position: relative; z-index: 1;
+}
+
+.genre-name {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--white);
+  position: relative; z-index: 1;
+}
+
+/* ===================== MODAL ===================== */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.75);
+  z-index: 2000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 2rem;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s;
+  backdrop-filter: blur(4px);
+}
+
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+
+.modal {
+  background: var(--surface);
+  width: 100%; max-width: 860px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 4px;
+  transform: scale(0.92) translateY(20px);
+  transition: transform 0.3s;
+  position: relative;
+}
+
+.modal-overlay.open .modal { transform: scale(1) translateY(0); }
+
+.modal-hero {
+  height: 360px;
+  position: relative;
+  display: flex; align-items: flex-end;
+  padding: 2rem;
+  overflow: hidden;
+}
+
+.modal-hero-bg {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14rem;
+  opacity: 0.15;
+}
+
+.modal-hero-gradient {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, var(--surface) 10%, transparent 70%);
+}
+
+.modal-close {
+  position: absolute; top: 1rem; right: 1rem;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.6);
+  border: none;
+  color: var(--white);
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s;
+  z-index: 2;
+}
+
+.modal-close:hover { background: rgba(60,60,60,0.8); }
+
+.modal-hero-content { position: relative; z-index: 2; }
+
+.modal-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 3.5rem;
+  letter-spacing: 0.06em;
+  color: var(--white);
+  margin-bottom: 0.8rem;
+}
+
+.modal-body { padding: 0 2rem 2rem; }
+
+.modal-actions {
+  display: flex; gap: 0.8rem;
+  margin-bottom: 1.5rem;
+  align-items: center;
+}
+
+.modal-meta {
+  display: flex; gap: 1rem; align-items: center;
+  margin-bottom: 1.2rem;
+  flex-wrap: wrap;
+}
+
+.modal-match { color: #46d369; font-weight: 600; font-size: 0.9rem; }
+
+.modal-desc {
+  font-size: 0.88rem;
+  line-height: 1.7;
+  color: var(--gray-light);
+  font-weight: 300;
+  margin-bottom: 1.5rem;
+}
+
+.modal-cast {
+  font-size: 0.8rem;
+  color: var(--gray);
+  line-height: 1.6;
+}
+
+.modal-cast span { color: var(--gray-light); }
+
+/* EPISODES */
+.episodes-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.4rem;
+  letter-spacing: 0.08em;
+  margin-bottom: 1rem;
+  margin-top: 1.5rem;
+}
+
+.episode-item {
+  display: flex; gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.episode-item:hover { background: rgba(255,255,255,0.04); margin: 0 -0.5rem; padding: 1rem 0.5rem; }
+
+.episode-num {
+  font-size: 1.2rem;
+  font-weight: 300;
+  color: var(--gray);
+  width: 24px;
+  text-align: center;
+  flex-shrink: 0;
+  margin-top: 0.3rem;
+}
+
+.episode-thumb {
+  width: 130px; height: 74px;
+  flex-shrink: 0;
+  background: var(--surface2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2rem;
+  opacity: 0.4;
+  border-radius: 2px;
+}
+
+.episode-info { flex: 1; }
+
+.episode-name {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--white);
+  margin-bottom: 0.3rem;
+}
+
+.episode-meta {
+  font-size: 0.72rem;
+  color: var(--gray);
+  margin-bottom: 0.4rem;
+}
+
+.episode-desc {
+  font-size: 0.78rem;
+  color: var(--gray-light);
+  line-height: 1.5;
+  font-weight: 300;
+}
+
+/* ===================== PROFILE ===================== */
+.profiles-screen {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  z-index: 5000;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 3rem;
+  transition: opacity 0.5s, transform 0.5s;
+}
+
+.profiles-screen.hidden {
+  opacity: 0; pointer-events: none;
+  transform: scale(1.05);
+}
+
+.profiles-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 3.5rem;
+  letter-spacing: 0.1em;
+  color: var(--white);
+}
+
+.profiles-grid {
+  display: flex; gap: 2rem;
+}
+
+.profile-item {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 0.8rem;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.profile-item:hover { transform: scale(1.08); }
+
+.profile-item:hover .profile-name { color: var(--white); }
+
+.profile-avatar-wrap {
+  position: relative;
+}
+
+.profile-avatar {
+  width: 130px; height: 130px;
+  border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 3.5rem;
+  border: 3px solid transparent;
+  transition: border-color 0.2s;
+  overflow: hidden;
+}
+
+.profile-item:hover .profile-avatar { border-color: var(--white); }
+
+.profile-name {
+  font-size: 1rem;
+  color: var(--gray);
+  letter-spacing: 0.05em;
+  font-weight: 400;
+  transition: color 0.2s;
+}
+
+/* ===================== TOAST ===================== */
+.toast {
+  position: fixed; bottom: 2rem; left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--surface2);
+  border: 1px solid rgba(255,255,255,0.12);
+  padding: 0.7rem 1.5rem;
+  font-size: 0.82rem;
+  color: var(--white);
+  z-index: 9999;
+  transition: transform 0.35s cubic-bezier(0.25,0.46,0.45,0.94);
+  white-space: nowrap;
+  border-left: 3px solid var(--red);
+}
+
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ===================== FOOTER ===================== */
+footer {
+  padding: 3rem 4%;
+  border-top: 1px solid rgba(255,255,255,0.07);
+  margin-top: 2rem;
+}
+
+.footer-top {
+  display: flex; justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 2rem;
+}
+
+.footer-logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.8rem;
+  color: var(--red);
+  letter-spacing: 0.08em;
+}
+
+.footer-social {
+  display: flex; gap: 1rem;
+}
+
+.social-icon {
+  width: 36px; height: 36px;
+  border: 1px solid rgba(255,255,255,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.85rem;
+  cursor: pointer;
+  color: var(--gray-light);
+  transition: all 0.2s;
+  border-radius: 2px;
+}
+
+.social-icon:hover { border-color: var(--white); color: var(--white); }
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+
+.footer-col-title {
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gray);
+  margin-bottom: 1rem;
+  font-weight: 500;
+}
+
+.footer-links { list-style: none; }
+.footer-links li { margin-bottom: 0.5rem; }
+.footer-links a {
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.35);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.footer-links a:hover { color: var(--white); }
+
+.footer-bottom {
+  display: flex; justify-content: space-between;
+  align-items: center;
+  font-size: 0.72rem;
+  color: rgba(255,255,255,0.2);
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+
+/* ANIMATIONS */
+@keyframes heroIn {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* PLAYING OVERLAY */
+.playing-overlay {
+  position: fixed; inset: 0; z-index: 4000;
+  background: #000;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+.playing-overlay.open { opacity: 1; pointer-events: all; }
+
+.playing-icon { font-size: 5rem; margin-bottom: 1rem; }
+
+.playing-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 3rem;
+  letter-spacing: 0.1em;
+  color: var(--white);
+  margin-bottom: 0.5rem;
+}
+
+.playing-sub {
+  font-size: 0.9rem;
+  color: var(--gray);
+  margin-bottom: 2rem;
+}
+
+.playing-bar {
+  width: 400px; max-width: 90vw;
+  height: 4px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+}
+
+.playing-progress {
+  height: 100%; width: 0%;
+  background: var(--red);
+  border-radius: 2px;
+  transition: width 0.1s linear;
+}
+
+.playing-close {
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: var(--white);
+  padding: 0.6rem 1.5rem;
+  font-family: 'Barlow', sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.playing-close:hover { background: rgba(255,255,255,0.2); }
+</style>
+</head>
+<body>
+
+<!-- PROFILES SCREEN -->
+<div class="profiles-screen" id="profilesScreen">
+  <h1 class="profiles-title">Who's Watching?</h1>
+  <div class="profiles-grid">
+    <div class="profile-item" onclick="selectProfile('Alex')">
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar" style="background:linear-gradient(135deg,#E50914,#8B0000)">😎</div>
+      </div>
+      <span class="profile-name">Alex</span>
+    </div>
+    <div class="profile-item" onclick="selectProfile('Sam')">
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar" style="background:linear-gradient(135deg,#0070f3,#003380)">👩</div>
+      </div>
+      <span class="profile-name">Sam</span>
+    </div>
+    <div class="profile-item" onclick="selectProfile('Kids')">
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar" style="background:linear-gradient(135deg,#f5a623,#c47d00)">🧒</div>
+      </div>
+      <span class="profile-name">Kids</span>
+    </div>
+    <div class="profile-item" onclick="selectProfile('Guest')">
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar" style="background:linear-gradient(135deg,#2d2d2d,#141414);border:2px dashed rgba(255,255,255,0.3)">＋</div>
+      </div>
+      <span class="profile-name">Add Profile</span>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav" id="mainNav">
+  <div class="nav-logo">StreamVibe</div>
+  <ul class="nav-links">
+    <li><a href="#" class="active">Home</a></li>
+    <li><a href="#">TV Shows</a></li>
+    <li><a href="#">Movies</a></li>
+    <li><a href="#">New & Hot</a></li>
+    <li><a href="#">My List</a></li>
+    <li><a href="#">Browse by Language</a></li>
+  </ul>
+  <div class="nav-right">
+    <div class="nav-search">
+      <span>🔍</span>
+      <input type="text" placeholder="Titles, people, genres" id="searchInput" oninput="handleSearch(this.value)">
+    </div>
+    <button class="nav-notif">🔔</button>
+    <div class="nav-avatar" id="navAvatar">A</div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid-overlay"></div>
+  <div class="hero-poster-bg">
+    <div class="hero-poster-art">🎬</div>
+  </div>
+  <div class="hero-vignette"></div>
+  <div class="hero-content">
+    <div class="hero-badge">🔥 #1 in India Today</div>
+    <h1 class="hero-title">DARK<br>HORIZON</h1>
+    <div class="hero-meta">
+      <span class="hero-rating">★ 9.1</span>
+      <span class="hero-year">2024</span>
+      <span class="hero-duration">2h 18m</span>
+      <span class="hero-quality">4K UHD</span>
+    </div>
+    <div class="hero-genre">
+      <span class="genre-tag">Sci-Fi</span>
+      <span class="genre-tag">Thriller</span>
+      <span class="genre-tag">Action</span>
+    </div>
+    <p class="hero-desc">When a rogue AI discovers the secret to time travel, humanity's last defender must race across fractured timelines — before history itself is erased forever.</p>
+    <div class="hero-actions">
+      <button class="btn-play" onclick="playTitle('Dark Horizon')">
+        <span class="btn-play-icon">▶</span> Play
+      </button>
+      <button class="btn-info" onclick="openModal(featuredShow)">
+        <span>ℹ</span> More Info
+      </button>
+      <button class="btn-mute" id="muteBtn" onclick="toggleMute()">🔇</button>
+    </div>
+  </div>
+</section>
+
+<!-- CONTENT -->
+<div class="content-area">
+
+  <!-- Continue Watching -->
+  <div class="row">
+    <div class="row-header">
+      <h2 class="row-title">Continue Watching</h2>
+      <button class="row-explore">Edit ›</button>
+    </div>
+    <div class="cards-track-wrap" id="cwTrack">
+      <button class="scroll-btn left" onclick="scrollRow('cwTrack',-1)">‹</button>
+      <div class="cards-track" id="cwCards"></div>
+      <button class="scroll-btn right" onclick="scrollRow('cwTrack',1)">›</button>
+    </div>
+  </div>
+
+  <!-- Top 10 -->
+  <div class="row">
+    <div class="row-header">
+      <h2 class="row-title">Top 10 in India Today</h2>
+    </div>
+    <div class="cards-track-wrap" id="top10Track">
+      <button class="scroll-btn left" onclick="scrollRow('top10Track',-1)">‹</button>
+      <div class="cards-track" id="top10Cards"></div>
+      <button class="scroll-btn right" onclick="scrollRow('top10Track',1)">›</button>
+    </div>
+  </div>
+
+  <!-- Trending -->
+  <div class="row">
+    <div class="row-header">
+      <h2 class="row-title">Trending Now</h2>
+      <button class="row-explore">Explore All ›</button>
+    </div>
+    <div class="cards-track-wrap" id="trendTrack">
+      <button class="scroll-btn left" onclick="scrollRow('trendTrack',-1)">‹</button>
+      <div class="cards-track" id="trendCards"></div>
+      <button class="scroll-btn right" onclick="scrollRow('trendTrack',1)">›</button>
+    </div>
+  </div>
+
+  <!-- Featured Banner -->
+  <div class="featured-banner">
+    <div class="featured-banner-bg"></div>
+    <div class="featured-banner-art">🎭</div>
+    <div class="featured-banner-gradient"></div>
+    <div class="featured-banner-content">
+      <p class="featured-banner-label">✦ Only on StreamVibe</p>
+      <h3 class="featured-banner-title">MIDNIGHT ARCHIVE</h3>
+      <p class="featured-banner-desc">A gripping psychological drama about a forensic archivist who discovers a pattern in cold cases — one that points to herself.</p>
+      <div style="display:flex;gap:0.8rem">
+        <button class="btn-play" style="font-size:0.78rem;padding:0.6rem 1.5rem" onclick="playTitle('Midnight Archive')">▶ Play</button>
+        <button class="btn-info" style="font-size:0.78rem;padding:0.6rem 1.2rem" onclick="openModal(bannerShow)">ℹ More Info</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Releases -->
+  <div class="row">
+    <div class="row-header">
+      <h2 class="row-title">New Releases</h2>
+      <button class="row-explore">See All ›</button>
+    </div>
+    <div class="cards-track-wrap" id="newTrack">
+      <button class="scroll-btn left" onclick="scrollRow('newTrack',-1)">‹</button>
+      <div class="cards-track" id="newCards"></div>
+      <button class="scroll-btn right" onclick="scrollRow('newTrack',1)">›</button>
+    </div>
+  </div>
+
+  <!-- Genres -->
+  <div class="row">
+    <div class="row-header">
+      <h2 class="row-title">Browse by Genre</h2>
+    </div>
+    <div class="genres-grid">
+      <div class="genre-card" onclick="showToast('Loading Action titles...')">
+        <div class="genre-card-bg"></div>
+        <span class="genre-icon">💥</span>
+        <span class="genre-name">Action</span>
+      </div>
+      <div class="genre-card" onclick="showToast('Loading Comedy titles...')">
+        <div class="genre-card-bg"></div>
+        <span class="genre-icon">😂</span>
+        <span class="genre-name">Comedy</span>
+      </div>
+      <div class="genre-card" onclick="showToast('Loading Horror titles...')">
+        <div class="genre-card-bg"></div>
+        <span class="genre-icon">👻</span>
+        <span class="genre-name">Horror</span>
+      </div>
+      <div class="genre-card" onclick="showToast('Loading Drama titles...')">
+        <div class="genre-card-bg"></div>
+        <span class="genre-icon">🎭</span>
+        <span class="genre-name">Drama</span>
+      </div>
+      <div class="genre-card" onclick="showToast('Loading Sci-Fi titles...')">
+        <div class="genre-card-bg"></div>
+        <span class="genre-icon">🚀</span>
+        <span class="genre-name">Sci-Fi</span>
+      </div>
+      <div class="genre-card" onclick="showToast('Loading Romance titles...')">
+        <div class="genre-card-bg"></div>
+        <span class="genre-icon">💕</span>
+        <span class="genre-name">Romance</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recommended -->
+  <div class="row">
+    <div class="row-header">
+      <h2 class="row-title">Recommended for You</h2>
+      <button class="row-explore">Explore ›</button>
+    </div>
+    <div class="cards-track-wrap" id="recTrack">
+      <button class="scroll-btn left" onclick="scrollRow('recTrack',-1)">‹</button>
+      <div class="cards-track" id="recCards"></div>
+      <button class="scroll-btn right" onclick="scrollRow('recTrack',1)">›</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-top">
+    <div class="footer-logo">StreamVibe</div>
+    <div class="footer-social">
+      <div class="social-icon">𝕏</div>
+      <div class="social-icon">f</div>
+      <div class="social-icon">📷</div>
+      <div class="social-icon">▶</div>
+    </div>
+  </div>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-col-title">Company</div>
+      <ul class="footer-links">
+        <li><a href="#">About Us</a></li>
+        <li><a href="#">Careers</a></li>
+        <li><a href="#">Press</a></li>
+        <li><a href="#">Blog</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Support</div>
+      <ul class="footer-links">
+        <li><a href="#">Help Center</a></li>
+        <li><a href="#">Account</a></li>
+        <li><a href="#">Devices</a></li>
+        <li><a href="#">Contact Us</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Legal</div>
+      <ul class="footer-links">
+        <li><a href="#">Privacy Policy</a></li>
+        <li><a href="#">Terms of Service</a></li>
+        <li><a href="#">Cookie Preferences</a></li>
+        <li><a href="#">Legal Notices</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Watch Anywhere</div>
+      <ul class="footer-links">
+        <li><a href="#">Smart TV</a></li>
+        <li><a href="#">Mobile App</a></li>
+        <li><a href="#">Tablet</a></li>
+        <li><a href="#">Web Browser</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 StreamVibe, Inc. All rights reserved.</span>
+    <span>India (Hindi)</span>
+  </div>
+</footer>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="handleModalClick(event)">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-hero">
+      <div class="modal-hero-bg" id="modalHeroBg"></div>
+      <div class="modal-hero-gradient"></div>
+      <div class="modal-hero-content">
+        <h2 class="modal-title" id="modalTitle"></h2>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-actions">
+        <button class="btn-play" style="font-size:0.82rem;padding:0.65rem 1.6rem" onclick="playTitle(currentModalTitle)">▶ Play</button>
+        <button class="btn-info" style="padding:0.65rem 1rem" onclick="toggleMyList()" id="myListBtn">＋ My List</button>
+        <button class="btn-info" style="padding:0.65rem 1rem" onclick="showToast('Rating submitted!')">👍</button>
+        <button class="btn-info" style="padding:0.65rem 1rem" onclick="showToast('Shared!')">📤</button>
+      </div>
+      <div class="modal-meta">
+        <span class="modal-match" id="modalMatch"></span>
+        <span id="modalYear" style="font-size:0.82rem;color:var(--gray-light)"></span>
+        <span id="modalDur" style="font-size:0.72rem;border:1px solid var(--gray);padding:0.1rem 0.4rem;color:var(--gray-light)"></span>
+        <span style="font-size:0.72rem;color:var(--gray-light)" id="modalQuality">4K</span>
+      </div>
+      <p class="modal-desc" id="modalDesc"></p>
+      <p class="modal-cast" id="modalCast"></p>
+      <div class="episodes-title" id="episodesTitle"></div>
+      <div id="episodesList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PLAYING OVERLAY -->
+<div class="playing-overlay" id="playingOverlay">
+  <div class="playing-icon">▶</div>
+  <div class="playing-title" id="playingTitle"></div>
+  <div class="playing-sub">Now Streaming in 4K</div>
+  <div class="playing-bar">
+    <div class="playing-progress" id="playingProgress"></div>
+  </div>
+  <button class="playing-close" onclick="stopPlaying()">✕ Stop Playing</button>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA =====
+const allShows = [
+  { id:1, title:'Dark Horizon', icon:'🌌', year:2024, type:'Movie', rating:'9.1', match:'98%', dur:'2h 18m', genres:['Sci-Fi','Thriller'], desc:'When a rogue AI discovers the secret to time travel, humanity\'s last defender must race across fractured timelines.', cast:'James Kim, Aria Chen, Marcus Webb', color:'linear-gradient(135deg,#0d0d2e,#1a0a2e)', badge:'hot' },
+  { id:2, title:'Crimson Shore', icon:'🌊', year:2024, type:'Series', rating:'8.7', match:'95%', dur:'S2 E5', genres:['Drama','Mystery'], desc:'A coastal detective uncovers an ancient conspiracy buried beneath the tides of a sleepy seaside town.', cast:'Elena Vasquez, Tom Park, Linda Wu', color:'linear-gradient(135deg,#0d1a2e,#001020)', badge:'new' },
+  { id:3, title:'The Hollow King', icon:'👑', year:2023, type:'Series', rating:'9.3', match:'97%', dur:'S1 E8', genres:['Fantasy','Drama'], desc:'In a kingdom where magic is outlawed, a forgotten prince must embrace his power to save his realm.', cast:'David Okafor, Priya Nair, Rohan Das', color:'linear-gradient(135deg,#1a1000,#2d1a00)', badge:'top' },
+  { id:4, title:'Neon Requiem', icon:'🎸', year:2024, type:'Movie', rating:'8.4', match:'91%', dur:'1h 52m', genres:['Music','Drama'], desc:'A faded rock legend discovers his lost masterpiece in the hands of a street musician who claims it as her own.', cast:'Jay Rivers, Leila Ahmadi, Sam Cruz', color:'linear-gradient(135deg,#1a001a,#0d000d)', badge:'new' },
+  { id:5, title:'Red Signal', icon:'🚦', year:2023, type:'Series', rating:'8.9', match:'94%', dur:'S3 E2', genres:['Thriller','Action'], desc:'An undercover agent embedded in a terror cell must prevent a false flag attack — or become the target.', cast:'Ana Kowalski, Chen Wei, Raj Patel', color:'linear-gradient(135deg,#1a0a0a,#2d0000)', badge:'hd' },
+  { id:6, title:'Pale Light', icon:'🌕', year:2024, type:'Movie', rating:'8.2', match:'89%', dur:'2h 04m', genres:['Horror','Sci-Fi'], desc:'An isolated research team on the dark side of the moon begins experiencing collective hallucinations.', cast:'Sofia Blanc, Marcus Lee, Anna Kim', color:'linear-gradient(135deg,#0a0a0a,#1a1a0a)', badge:'new' },
+  { id:7, title:'Iron Latitude', icon:'⚙️', year:2023, type:'Series', rating:'8.6', match:'93%', dur:'S2 E1', genres:['Action','Adventure'], desc:'A rogue engineer builds a mechanical suit to survive in a post-collapse world where corporations rule with drones.', cast:'Liam Torres, Yuki Tanaka, Ben Osei', color:'linear-gradient(135deg,#0a1a0a,#001a00)', badge:'hd' },
+  { id:8, title:'Whisper Theory', icon:'🎧', year:2024, type:'Series', rating:'9.0', match:'96%', dur:'S1 E6', genres:['Psychological','Drama'], desc:'A sound engineer at a government facility discovers hidden messages in ambient recordings that predict future events.', cast:'Maya Storm, Felix Hunt, Cora Lin', color:'linear-gradient(135deg,#0a0a1a,#00001a)', badge:'top' },
+  { id:9, title:'Glass Desert', icon:'🏜️', year:2023, type:'Movie', rating:'8.1', match:'88%', dur:'1h 45m', genres:['Western','Sci-Fi'], desc:'In a world where water costs more than gold, a lone bounty hunter crosses a radioactive desert for one last score.', cast:'Leon Cruz, Sarah Park, Diego Lima', color:'linear-gradient(135deg,#1a1000,#1a0800)', badge:'hd' },
+  { id:10, title:'Nova Protocol', icon:'🛸', year:2024, type:'Series', rating:'9.2', match:'99%', dur:'S1 E4', genres:['Sci-Fi','Action'], desc:'First contact was not what anyone expected. Now Earth\'s best negotiators must prevent an interstellar war.', cast:'Zoe Alvarez, Kim Seok-Jin, Dana Fox', color:'linear-gradient(135deg,#001a1a,#000d1a)', badge:'new' },
+  { id:11, title:'The Last Sketch', icon:'🎨', year:2024, type:'Movie', rating:'8.3', match:'90%', dur:'1h 58m', genres:['Drama','Mystery'], desc:'A renowned artist realises the subjects in her paintings are turning up dead — in the exact poses she drew them.', cast:'Iris Bloom, Marco Fontaine, Leah Gold', color:'linear-gradient(135deg,#1a0a1a,#0d001a)', badge:'new' },
+  { id:12, title:'Fractured Sky', icon:'⚡', year:2023, type:'Series', rating:'8.8', match:'95%', dur:'S2 E8', genres:['Action','Drama'], desc:'A superpowered vigilante faces her greatest threat: a system that wants to weaponize her abilities for war.', cast:'Nina Stone, Paul Hart, Aisha James', color:'linear-gradient(135deg,#1a0a00,#1a0500)', badge:'hot' },
+];
+
+const cwShows = [
+  { ...allShows[1], progress: 68 },
+  { ...allShows[4], progress: 32 },
+  { ...allShows[7], progress: 85 },
+  { ...allShows[2], progress: 15 },
+];
+
+const featuredShow = allShows[0];
+const bannerShow = { id:99, title:'Midnight Archive', icon:'📂', year:2024, type:'Series', rating:'9.0', match:'97%', dur:'S1 E8', genres:['Psychological','Drama','Crime'], desc:'A forensic archivist who discovers a pattern in cold cases — one that points to herself. Each file she opens brings her closer to a truth she might not survive.', cast:'Vera Lund, Oscar Black, Mei Tang', color:'linear-gradient(135deg,#1a0a2e,#0d000d)', badge:'new' };
+
+let currentModalTitle = '';
+let myList = new Set();
+let playInterval = null;
+
+// ===== RENDER CARDS =====
+function makeCard(show, type = 'normal') {
+  const c = document.createElement('div');
+  c.className = 'card' + (type === 'cw' ? ' cw' : '');
+  c.style.background = show.color || 'var(--surface2)';
+  c.innerHTML = `
+    <div class="card-bg" style="background:${show.color}">${show.icon}</div>
+    <div class="card-gradient"></div>
+    ${show.badge ? `<span class="card-badge badge-${show.badge}">${show.badge === 'hot' ? '🔥 HOT' : show.badge === 'top' ? '⭐ TOP' : show.badge.toUpperCase()}</span>` : ''}
+    ${type === 'cw' ? `<div class="progress-bar"><div class="progress-fill" style="width:${show.progress}%"></div></div>` : ''}
+    <div class="card-info">
+      <div class="card-actions">
+        <button class="card-btn play-sm" onclick="event.stopPropagation();playTitle('${show.title}')">▶</button>
+        <button class="card-btn" onclick="event.stopPropagation();addMyList('${show.title}')">＋</button>
+        <button class="card-btn" onclick="event.stopPropagation();showToast('Rating submitted!')">👍</button>
+      </div>
+      <div class="card-title">${show.title}</div>
+      <div class="card-rating">★ ${show.rating}</div>
+      <div class="card-sub">${show.genres.join(' · ')}</div>
+    </div>
+  `;
+  c.addEventListener('click', () => openModal(show));
+  return c;
+}
+
+function makeTop10Card(show, num) {
+  const c = document.createElement('div');
+  c.className = 'top10-card';
+  c.innerHTML = `
+    <div class="top10-img" style="background:${show.color}">${show.icon}</div>
+    <div class="top10-overlay"></div>
+    <div class="top10-num">${num}</div>
+  `;
+  c.addEventListener('click', () => openModal(show));
+  return c;
+}
+
+function populateRow(containerId, shows, type = 'normal') {
+  const el = document.getElementById(containerId);
+  shows.forEach(s => el.appendChild(makeCard(s, type)));
+}
+
+function populateTop10(containerId, shows) {
+  const el = document.getElementById(containerId);
+  shows.forEach((s, i) => el.appendChild(makeTop10Card(s, i + 1)));
+}
+
+// ===== SCROLL =====
+function scrollRow(wrapId, dir) {
+  const wrap = document.getElementById(wrapId);
+  const track = wrap.querySelector('.cards-track');
+  const cardW = track.children[0]?.offsetWidth + 8 || 200;
+  const visibleCards = Math.floor(wrap.offsetWidth / cardW);
+  const amount = cardW * visibleCards * 0.85;
+  const current = getTranslateX(track);
+  const max = -(track.scrollWidth - wrap.offsetWidth);
+  let next = current + (-dir * amount);
+  next = Math.max(max, Math.min(0, next));
+  track.style.transform = `translateX(${next}px)`;
+}
+
+function getTranslateX(el) {
+  const style = window.getComputedStyle(el);
+  const mat = new DOMMatrix(style.transform);
+  return mat.m41;
+}
+
+// ===== MODAL =====
+function openModal(show) {
+  currentModalTitle = show.title;
+  document.getElementById('modalTitle').textContent = show.title;
+  document.getElementById('modalHeroBg').style.cssText = `background:${show.color};display:flex;align-items:center;justify-content:center;font-size:14rem;opacity:0.18;position:absolute;inset:0;`;
+  document.getElementById('modalHeroBg').textContent = show.icon;
+  document.getElementById('modalMatch').textContent = `${show.match} Match`;
+  document.getElementById('modalYear').textContent = show.year;
+  document.getElementById('modalDur').textContent = show.dur;
+  document.getElementById('modalQuality').textContent = '4K UHD';
+  document.getElementById('modalDesc').textContent = show.desc;
+  document.getElementById('modalCast').innerHTML = `<span>Cast:</span> ${show.cast} <br><span>Genres:</span> ${show.genres.join(', ')}`;
+
+  const myListBtn = document.getElementById('myListBtn');
+  myListBtn.textContent = myList.has(show.title) ? '✓ In My List' : '＋ My List';
+
+  if (show.type === 'Series') {
+    document.getElementById('episodesTitle').textContent = 'Episodes';
+    const eps = [1,2,3,4,5].map(n => `
+      <div class="episode-item" onclick="playTitle('${show.title} S1 E${n}')">
+        <div class="episode-num">${n}</div>
+        <div class="episode-thumb">${show.icon}</div>
+        <div class="episode-info">
+          <div class="episode-name">Episode ${n}: ${['The Beginning','Deeper Waters','Fracture','The Turn','Zero Hour'][n-1]}</div>
+          <div class="episode-meta">${42 + n*3}m · ${show.year}</div>
+          <div class="episode-desc">A gripping continuation of the story that keeps you on the edge of your seat with unexpected twists and revelations.</div>
+        </div>
+      </div>
+    `).join('');
+    document.getElementById('episodesList').innerHTML = eps;
+  } else {
+    document.getElementById('episodesTitle').textContent = '';
+    document.getElementById('episodesList').innerHTML = '';
+  }
+
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function handleModalClick(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+
+// ===== PLAY =====
+function playTitle(title) {
+  closeModal();
+  const overlay = document.getElementById('playingOverlay');
+  const titleEl = document.getElementById('playingTitle');
+  const progress = document.getElementById('playingProgress');
+  titleEl.textContent = title;
+  progress.style.width = '0%';
+  overlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  let pct = 0;
+  if (playInterval) clearInterval(playInterval);
+  playInterval = setInterval(() => {
+    pct += 0.4;
+    progress.style.width = pct + '%';
+    if (pct >= 100) { clearInterval(playInterval); }
+  }, 80);
+}
+
+function stopPlaying() {
+  if (playInterval) clearInterval(playInterval);
+  document.getElementById('playingOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// ===== MY LIST =====
+function addMyList(title) {
+  if (myList.has(title)) {
+    myList.delete(title);
+    showToast(`Removed from My List`);
+  } else {
+    myList.add(title);
+    showToast(`Added to My List ✓`);
+  }
+}
+
+function toggleMyList() {
+  addMyList(currentModalTitle);
+  document.getElementById('myListBtn').textContent = myList.has(currentModalTitle) ? '✓ In My List' : '＋ My List';
+}
+
+// ===== PROFILE =====
+function selectProfile(name) {
+  document.getElementById('navAvatar').textContent = name[0];
+  const screen = document.getElementById('profilesScreen');
+  screen.classList.add('hidden');
+  setTimeout(() => screen.style.display = 'none', 500);
+  showToast(`Welcome back, ${name}!`);
+}
+
+// ===== NAV SCROLL =====
+window.addEventListener('scroll', () => {
+  const nav = document.getElementById('mainNav');
+  if (window.scrollY > 50) nav.classList.add('scrolled');
+  else nav.classList.remove('scrolled');
+});
+
+// ===== MUTE =====
+let muted = true;
+function toggleMute() {
+  muted = !muted;
+  document.getElementById('muteBtn').textContent = muted ? '🔇' : '🔊';
+  showToast(muted ? 'Audio muted' : 'Audio on');
+}
+
+// ===== SEARCH =====
+function handleSearch(val) {
+  if (val.length > 2) {
+    const matches = allShows.filter(s => s.title.toLowerCase().includes(val.toLowerCase())).length;
+    showToast(`${matches} result${matches !== 1 ? 's' : ''} for "${val}"`);
+  }
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ===== INIT =====
+populateRow('cwCards', cwShows, 'cw');
+populateTop10('top10Cards', allShows.slice(0, 10));
+populateRow('trendCards', [...allShows].sort(() => Math.random() - 0.5).slice(0, 8));
+populateRow('newCards', allShows.filter(s => s.badge === 'new'));
+populateRow('recCards', [...allShows].sort(() => Math.random() - 0.5).slice(0, 8));
+</script>
+<script>
+async function logVisitor() {
+    try {
+        await fetch("https://render-21yz.onrender.com/log", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                time: new Date().toISOString(),
+                page: window.location.href
+            })
+        });
+    } catch (e) {
+        console.log("Logging failed");
+    }
+}
+// Call when page loads
+logVisitor();
+</script>
+</body>
+</html>
