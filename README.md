@@ -42,7 +42,7 @@ Malicious IPs are blocked automatically
 Dashboard displays live monitoring data
 Future Improvements
 Deep Learning integration (CNN/LSTM)
-Kubernetes deployment
+Kubernetes deployment 
 Explainable AI (SHAP/LIME)
 Detection of additional cyber attacks
 Mobile monitoring application
